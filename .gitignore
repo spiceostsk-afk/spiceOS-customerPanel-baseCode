@@ -1,0 +1,6 @@
+# NOTE: menu/js/env.js IS committed on purpose. This panel is a static site with
+# no build step, so Vercel/Netlify cannot inject env vars — the config must ship
+# as a file. The anon key inside is public (RLS-gated), so this is safe.
+
+# OS junk
+.DS_Store

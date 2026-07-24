@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Spice OS - Menu</title>
+  
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <!-- Icons -->
+  <script src="https://unpkg.com/@phosphor-icons/web"></script>
+
+  <!-- Supabase -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  
+  <link rel="stylesheet" href="css/menu.css">
+</head>
+<body>
+
+  <div class="app-container">
+    
+    <!-- ==============================================
+         1. MAIN MENU SECTION 
+         ============================================== -->
+    <div id="main-menu-section" class="section active">
+      
+      <!-- Top Bar -->
+      <header>
+        <div class="logo">
+          <span class="logo-wordmark">Spice OS</span>
+        </div>
+        <button id="wishlist-nav-btn" class="wishlist-nav-btn" aria-label="View Wishlist">
+          <i class="ph-fill ph-heart"></i>
+          <span id="wishlist-badge" class="wishlist-badge hidden">0</span>
+        </button>
+      </header>
+
+      <!-- Horizontal scroll categories -->
+      <div id="category-container" class="categories-nav">
+        <!-- Rendered via JS -->
+      </div>
+
+      <!-- Section Title Box -->
+      <div class="section-header">
+        <h2 id="current-category-title">Snacks</h2>
+      </div>
+
+      <!-- Food Items Grid -->
+      <div id="items-container">
+        <!-- Cards injected via JS -->
+      </div>
+
+
+      <!-- Floating View Cart Button -->
+      <button id="view-cart-btn" class="view-cart-btn hidden" aria-label="View Added Items">
+        <i class="ph-fill ph-shopping-cart"></i>
+        <span class="cart-text">Added Items</span>
+        <span id="cart-badge" class="cart-badge">0</span>
+      </button>
+
+      <!-- Floating Issue Resolved Button -->
+      <button id="resolve-sos-btn" class="resolve-sos-btn hidden" aria-label="Issue Resolved">
+        <i class="ph-fill ph-check-circle"></i>
+        <span>Issue Resolved</span>
+      </button>
+
+      <!-- Floating SOS Button -->
+      <button id="sos-btn" class="sos-btn" aria-label="SOS / Complain">
+        <i class="ph-fill ph-warning-circle"></i>
+        <span>SOS / Complain</span>
+      </button>
+
+      <!-- Floating Call Waiter Button -->
+      <button id="call-waiter-btn" class="call-waiter-btn" aria-label="Call Waiter">
+        <i class="ph-fill ph-bell-ringing"></i>
+        <span>Call Waiter</span>
+      </button>
+
+      <!-- Floating Status Banner -->
+      <div id="status-banner" class="status-banner hidden">
+        <div class="status-content">
+          <i class="ph-fill ph-info"></i>
+          <span id="status-text">Connecting...</span>
+        </div>
+      </div>
+
+      <!-- Toast Notification -->
+      <div id="waiter-toast" class="waiter-toast">
+        <i class="ph-fill ph-check-circle"></i>
+        <span>Waiter has been notified!</span>
+      </div>
+
+    </div>
+
+    <!-- ==============================================
+         2. ADDED ITEMS SECTION
+         ============================================== -->
+    <div id="checkout-section" class="section">
+      
+      <!-- Top Header -->
+      <div class="checkout-header">
+        <button id="back-to-menu" aria-label="Back">
+          <i class="ph ph-arrow-left"></i>
+        </button>
+        <h1>Added Items</h1>
+        <button id="clear-cart-btn" class="clear-cart-header-btn" aria-label="Clear All">
+          <i class="ph ph-trash"></i>
+          <span>Clear</span>
+        </button>
+      </div>
+
+      <!-- Items Count Badge -->
+      <div class="added-items-summary">
+        <div class="summary-left">
+          <i class="ph-fill ph-shopping-cart"></i>
+          <span id="added-items-count">0 items in your order</span>
+        </div>
+      </div>
+
+      <!-- Added Items Table -->
+      <div class="added-items-table-wrapper">
+        <table class="added-items-table" id="added-items-table">
+          <thead>
+            <tr>
+              <th class="th-item">Item</th>
+              <th class="th-price">Price</th>
+              <th class="th-qty">Qty</th>
+              <th class="th-total">Total</th>
+              <th class="th-actions"></th>
+            </tr>
+          </thead>
+          <tbody id="added-items-tbody">
+            <!-- Rendered via JS -->
+          </tbody>
+        </table>
+
+        <!-- Empty State -->
+        <div id="cart-empty-state" class="cart-empty-state">
+          <i class="ph ph-shopping-cart"></i>
+          <h3>No items added yet</h3>
+          <p>Browse the menu and tap on dishes to add them to your order.</p>
+          <button id="browse-menu-btn" class="browse-menu-btn">
+            <i class="ph ph-arrow-left"></i>
+            Browse Menu
+          </button>
+        </div>
+      </div>
+
+      <!-- Order Total Card -->
+      <div class="order-total-card" id="order-total-card">
+        <div class="order-total-row">
+          <span>Subtotal</span>
+          <span id="order-subtotal">₹0</span>
+        </div>
+        <div class="order-total-row">
+          <span>Tax (5%)</span>
+          <span id="order-tax">₹0</span>
+        </div>
+        <div class="order-total-row total-final">
+          <span>Total</span>
+          <span id="checkout-total">₹0</span>
+        </div>
+      </div>
+
+      <!-- Delivery Details Card -->
+      <div class="checkout-card" id="delivery-details-card">
+        <h3 class="form-title">Delivery Details</h3>
+
+        <div class="form-group">
+          <label>TOWER</label>
+          <div class="tower-selection">
+            <input type="radio" id="tower-b1" name="tower" value="B1" checked>
+            <label for="tower-b1" class="tower-btn">B1</label>
+            
+            <input type="radio" id="tower-b2" name="tower" value="B2">
+            <label for="tower-b2" class="tower-btn">B2</label>
+          </div>
+        </div>
+        
+        <div class="form-group">
+          <label>ROOM NUMBER</label>
+          <div class="input-wrapper">
+            <i class="ph-fill ph-lock-key input-icon"></i>
+            <input type="text" id="room-input" placeholder="e.g. 204" required>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>PHONE NUMBER</label>
+          <div class="input-wrapper">
+            <i class="ph-fill ph-flag input-icon"></i>
+            <span style="margin-right: 8px; color: #1a291a; font-weight: 500;">+91</span>
+            <input type="tel" id="phone-input" placeholder="Enter number" required>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>SPECIAL INSTRUCTIONS</label>
+          <div class="input-wrapper" style="border-bottom: none;">
+            <input type="text" id="notes-input" placeholder="Any allergies or requests?">
+          </div>
+        </div>
+      </div>
+
+      <!-- Footer Branding -->
+      <div class="watermark">
+        <svg viewBox="0 0 24 24"><path d="M17.5,2C15.6,2,13.8,2.7,12.5,3.9c0,0-0.1,0.1-0.1,0.1c-0.1-0.1-0.1-0.1-0.1-0.1C10.9,2.7,9.1,2,7.2,2C3.2,2,0.5,5.8,1.4,9.7 c0.8,3.5,3.7,6.3,7.1,7.2c1.4,0.4,2.9,0.3,4.2-0.3c1.3,0.6,2.8,0.7,4.2,0.3c3.4-1,6.3-3.7,7.1-7.2C24.9,5.8,21.5,2,17.5,2z"></path></svg>
+        <p>Powered by Spice OS</p>
+      </div>
+
+      <!-- Sticky Place Order Button -->
+      <div class="checkout-action" id="checkout-action">
+        <button id="place-order-btn">
+          <i class="ph-fill ph-check-circle"></i>
+          Place Order
+        </button>
+      </div>
+
+    </div>
+
+    <!-- ==============================================
+         3. SUCCESS MODAL (Overlay)
+         ============================================== -->
+    <div id="success-modal" class="modal-overlay">
+      <div class="modal-content">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor">
+          <path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm45.66,85.66-56,56a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35a8,8,0,0,1,11.32,11.32Z"></path>
+        </svg>
+        <h3>Order Received!</h3>
+        <p>Our kitchen is preparing your order. It will be delivered to your room shortly.</p>
+      </div>
+    </div>
+
+    <!-- ==============================================
+         4. DISH DETAIL MODAL
+         ============================================== -->
+    <div id="dish-modal" class="modal-overlay">
+      <div class="dish-modal-content">
+        <div class="dish-modal-close">
+          <i class="ph ph-x"></i>
+        </div>
+        <div id="dish-modal-img" class="dish-modal-img"></div>
+        <div class="dish-modal-info">
+          <h2 id="dish-modal-title">Dish Name</h2>
+          <div class="dish-modal-tags">
+            <span id="dish-modal-cal"><i class="ph-fill ph-fire"></i> 350 kcal</span>
+            <span><i class="ph-fill ph-clock"></i> 10-15 min prep</span>
+          </div>
+          <p id="dish-modal-desc">Dish description goes here.</p>
+          <div class="dish-modal-bottom">
+            <h3 id="dish-modal-price">₹0</h3>
+            <div class="dish-modal-actions">
+              <button id="dish-modal-wishlist" class="wishlist-btn" aria-label="Add to wishlist">
+                <i class="ph ph-heart"></i>
+              </button>
+              <button id="dish-modal-add" class="add-to-order-btn">Add item</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==============================================
+         5. TABLE NUMBER POPUP
+         ============================================== -->
+    <div id="table-number-modal" class="modal-overlay">
+      <div class="table-modal-content">
+        <div class="table-modal-icon">
+          <i class="ph-fill ph-table"></i>
+        </div>
+        <h2>Welcome!</h2>
+        <p>Please enter your table number to get started</p>
+        <div class="table-input-group">
+          <label>TABLE NUMBER</label>
+          <div class="table-input-wrapper">
+            <span class="table-prefix">T-</span>
+            <input type="number" id="table-number-input" placeholder="e.g. 05" min="1" max="99" required>
+          </div>
+        </div>
+        <button id="table-number-submit" class="table-submit-btn">
+          <i class="ph-fill ph-check-circle"></i>
+          <span>Continue</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- ==============================================
+         6. CALL WAITER MODAL
+         ============================================== -->
+    <div id="call-waiter-modal" class="modal-overlay">
+      <div class="dish-modal-content" style="max-height: 90vh; overflow-y: auto;">
+        <div class="dish-modal-close" id="close-waiter-modal">
+          <i class="ph ph-x"></i>
+        </div>
+        <div class="dish-modal-info" style="padding-top: 40px;">
+          <h2>Call Waiter</h2>
+          <p>Please provide your details so we can assist you better.</p>
+          
+          <div class="form-group" style="margin-top: 20px;">
+            <label>YOUR NAME</label>
+            <div class="input-wrapper">
+              <i class="ph-fill ph-user input-icon"></i>
+              <input type="text" id="waiter-name-input" placeholder="Enter your name" required>
+            </div>
+            <span class="error-msg" id="name-error-msg" style="color: #ba1a1a; font-size: 11px; display: none; margin-top: 4px;"></span>
+          </div>
+
+          <div class="form-group">
+            <label>PHONE NUMBER</label>
+            <div class="input-wrapper">
+              <i class="ph-fill ph-phone input-icon"></i>
+              <input type="tel" id="waiter-phone-input" placeholder="Enter number" required>
+            </div>
+            <span class="error-msg" id="phone-error-msg" style="color: #ba1a1a; font-size: 11px; display: none; margin-top: 4px;"></span>
+          </div>
+
+          <div class="form-group">
+            <label>GUEST COUNT</label>
+            <div class="input-wrapper">
+              <i class="ph-fill ph-users input-icon"></i>
+              <input type="number" id="waiter-guest-input" placeholder="Number of guests" value="1" min="1" required>
+            </div>
+            <span class="error-msg" id="guest-error-msg" style="color: #ba1a1a; font-size: 11px; display: none; margin-top: 4px;"></span>
+          </div>
+
+          <div class="dish-modal-bottom" style="margin-top: 20px; border-top: none; padding-top: 0;">
+            <button id="submit-waiter-call" class="add-to-order-btn" style="width: 100%;">Submit</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==============================================
+         7. WISHLIST MODAL
+         ============================================== -->
+    <div id="wishlist-modal" class="modal-overlay">
+      <div class="dish-modal-content" style="max-height: 85vh; overflow-y: auto;">
+        <div class="dish-modal-close" id="close-wishlist-modal">
+          <i class="ph ph-x"></i>
+        </div>
+        <div class="dish-modal-info" style="padding-top: 40px;">
+          <h2>My Wishlist</h2>
+          <p>Dishes you've saved for later.</p>
+
+          <div id="wishlist-items-list" class="wishlist-items-list">
+            <!-- Rendered via JS -->
+          </div>
+
+          <p id="wishlist-empty-state" class="wishlist-empty-state hidden">
+            Your wishlist is empty. Tap the heart icon on a dish to save it here.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==============================================
+         6. SOS / COMPLAIN MODAL
+         ============================================== -->
+    <div id="sos-modal" class="modal-overlay">
+      <div class="dish-modal-content" style="max-height: 90vh; overflow-y: auto;">
+        <div class="dish-modal-close" id="close-sos-modal">
+          <i class="ph ph-x"></i>
+        </div>
+        <div class="dish-modal-info" style="padding-top: 40px;">
+          <h2 style="color: #ba1a1a;">SOS / Complain</h2>
+          <p>Please select a reason so we can assist you immediately.</p>
+          
+          <div class="form-group" style="margin-top: 20px;">
+            <label>REASON</label>
+            <div class="input-wrapper">
+              <i class="ph-fill ph-warning-circle input-icon" style="color: #ba1a1a;"></i>
+              <select id="sos-reason-input" required>
+                <option value="">Select a reason...</option>
+                <option value="Unresponsive Waiter">Unresponsive Waiter</option>
+                <option value="Food Quality Issue">Food Quality Issue</option>
+                <option value="Cleanliness Issue">Cleanliness Issue</option>
+                <option value="Emergency">Emergency</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group" id="sos-other-reason-group" style="display: none;">
+            <label>SPECIFY REASON</label>
+            <div class="input-wrapper">
+              <input type="text" id="sos-other-reason-input" placeholder="Type your reason here">
+            </div>
+          </div>
+
+          <div class="dish-modal-bottom" style="margin-top: 20px; border-top: none; padding-top: 0;">
+            <button id="submit-sos" class="add-to-order-btn" style="width: 100%; background-color: #ba1a1a;">Send SOS</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Scripts -->
+  <script src="js/env.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/supabase-client.js"></script>
+  <script src="js/cart.js"></script>
+  <script src="js/order.js"></script>
+  <script src="js/session.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
