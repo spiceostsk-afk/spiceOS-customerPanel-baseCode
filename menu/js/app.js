@@ -210,6 +210,7 @@ document.addEventListener('DOMContentLoaded', () => {
         .maybeSingle();
       if (sessionData) window.saveSession(sessionData);
       await loadMenu();
+      subscribeToMenuUpdates();
       subscribeToWaiterStatus();
       subscribeToOrderUpdates();
     } else if (result.mode === 'checkin') {
@@ -217,6 +218,7 @@ document.addEventListener('DOMContentLoaded', () => {
       resolvedTableId = result.table_id || null;
       if (window.clearSession || clearSession) (window.clearSession || clearSession)();
       await loadMenu();
+      subscribeToMenuUpdates();
       waiterModal.classList.add('active');
     } else if (result.mode === 'feedback') {
       // The meal just ended — show feedback instead of the menu.
@@ -376,6 +378,10 @@ document.addEventListener('DOMContentLoaded', () => {
   // Load this restaurant's menu from the database (RLS scopes it to the diner's
   // restaurant via the minted token). Populates menuCategories + window.MENU_DATA.
   async function loadMenu() {
+    // Reloads are live (realtime / tab refocus), so remember where the diner was
+    // rather than snapping them back to the first category mid-browse.
+    const previousCategoryId = menuCategories[activeMacroCategoryIndex]?.id || null;
+
     try {
       const [catsRes, itemsRes] = await Promise.all([
         window.supabaseClient.from('menu_categories').select('id, category_name').order('category_name'),
@@ -385,28 +391,51 @@ document.addEventListener('DOMContentLoaded', () => {
           .eq('is_available', true)
           .order('item_name'),
       ]);
+
+      // A blocked read comes back as an error with data:null, which otherwise
+      // looks identical to an empty menu. Say so in the console.
+      if (catsRes.error || itemsRes.error) {
+        // eslint-disable-next-line no-console
+        console.error('[Menu] load failed:', catsRes.error || itemsRes.error);
+      }
+
       const cats = catsRes.data || [];
       const items = itemsRes.data || [];
+      const toCard = (it) => ({
+        id: it.id,
+        name: it.item_name,
+        description: it.description || '',
+        price: it.price,
+        image: it.image_url || '',
+      });
+
       menuCategories = cats
         .map((c, i) => ({
           id: c.id,
           name: c.category_name,
           icon: CATEGORY_ICONS[i % CATEGORY_ICONS.length],
-          items: items
-            .filter((it) => it.category_id === c.id)
-            .map((it) => ({
-              id: it.id,
-              name: it.item_name,
-              description: it.description || '',
-              price: it.price,
-              image: it.image_url || '',
-            })),
+          items: items.filter((it) => it.category_id === c.id).map(toCard),
         }))
         .filter((c) => c.items.length > 0);
 
+      // Items with no category (or a category we can't see) would otherwise be
+      // invisible here while still listed in the dashboard.
+      const knownCategoryIds = cats.map((c) => c.id);
+      const uncategorised = items.filter((it) => !knownCategoryIds.includes(it.category_id));
+      if (uncategorised.length > 0) {
+        menuCategories.push({
+          id: 'uncategorised',
+          name: 'More',
+          icon: CATEGORY_ICONS[menuCategories.length % CATEGORY_ICONS.length],
+          items: uncategorised.map(toCard),
+        });
+      }
+
       // Expose to cart.js findItemById (same {name, items:[{id,...}]} shape).
       window.MENU_DATA = menuCategories;
-      activeMacroCategoryIndex = 0;
+
+      const restoredIndex = menuCategories.findIndex((c) => c.id === previousCategoryId);
+      activeMacroCategoryIndex = restoredIndex === -1 ? 0 : restoredIndex;
 
       if (menuCategories.length === 0) {
         currentCategoryTitle.textContent = 'Menu';
@@ -416,10 +445,39 @@ document.addEventListener('DOMContentLoaded', () => {
         return;
       }
       renderCategories();
-      renderItems(0);
+      renderItems(activeMacroCategoryIndex);
     } catch (e) {
+      // eslint-disable-next-line no-console
+      console.error('[Menu] load threw:', e);
       itemsContainer.innerHTML =
         '<p style="text-align:center;padding:48px 16px;color:var(--text-muted)">Menu unavailable right now. Please try again.</p>';
+    }
+  }
+
+  // Keep the open menu in step with the dashboard. Realtime covers edits made
+  // while the diner is looking at the page; the visibility check is the fallback
+  // for when postgres_changes isn't enabled for these tables, or the socket
+  // dropped while the phone was asleep.
+  function subscribeToMenuUpdates() {
+    if (menuSubscription) window.supabaseClient.removeChannel(menuSubscription);
+
+    let reloadTimer = null;
+    const reload = () => {
+      // Editing a dish fires several row events; collapse them into one refetch.
+      clearTimeout(reloadTimer);
+      reloadTimer = setTimeout(() => { loadMenu(); }, 400);
+    };
+
+    menuSubscription = window.supabaseClient.channel('menu-sync-channel')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'menu_items' }, reload)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'menu_categories' }, reload)
+      .subscribe();
+
+    if (!menuVisibilityHooked) {
+      menuVisibilityHooked = true;
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible' && menuSubscription) loadMenu();
+      });
     }
   }
 
@@ -653,6 +711,8 @@ document.addEventListener('DOMContentLoaded', () => {
   let callCooldown = false;
   let waiterCallSubscription = null;
   let orderSubscription = null;
+  let menuSubscription = null;
+  let menuVisibilityHooked = false;
 
   function setupEventListeners() {
     // Call Waiter button — first ensure table is set, then session, then call
