@@ -834,7 +834,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Submit Waiter Call Form
     submitWaiterCall.addEventListener('click', async () => {
-      const customerName = waiterNameInput.value;
+      // Name is optional; the column is NOT NULL, so a blank name is stored as 'Guest'.
+      const customerName = waiterNameInput.value.trim() || 'Guest';
       const phoneNumber = waiterPhoneInput.value;
       const guestCount = parseInt(waiterGuestInput.value) || 1;
 
@@ -859,16 +860,6 @@ document.addEventListener('DOMContentLoaded', () => {
       if (guestErrorMsg) guestErrorMsg.style.display = 'none';
 
       let hasError = false;
-
-      // Name validation
-      if (!customerName.trim()) {
-        if (nameWrapper) nameWrapper.classList.add('error');
-        if (nameErrorMsg) {
-          nameErrorMsg.textContent = 'Please enter your name.';
-          nameErrorMsg.style.display = 'block';
-        }
-        hasError = true;
-      }
 
       // Phone validation (exactly 10 digits)
       const phoneRegex = /^\d{10}$/;
